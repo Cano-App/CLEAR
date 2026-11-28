@@ -28,7 +28,17 @@ const [cmd, a, b] = process.argv.slice(2);
 if (cmd === 'seal' && a && b) {
   const text = await readFile(a, 'utf8');
   JSON.parse(text); // refuse to seal something the site cannot read
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+  // Same passcode as before: keep the salt, so devices that are already unlocked stay unlocked.
+  // A new passcode gets a new salt, which makes every device ask for it again.
+  let salt = crypto.getRandomValues(new Uint8Array(16));
+  try {
+    const old = JSON.parse(await readFile(VAULT, 'utf8'));
+    if (old.iterations === ITERATIONS) {
+      const oldKey = await deriveKey(b, unb64(old.salt), old.iterations);
+      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(old.iv) }, oldKey, unb64(old.data));
+      salt = unb64(old.salt);
+    }
+  } catch { /* no vault yet, or a different passcode */ }
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(b, salt, ITERATIONS);
   const data = await crypto.subtle.encrypt(

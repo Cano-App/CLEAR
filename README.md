@@ -15,4 +15,4 @@ Content lives in a `content.json` file that is never committed.
 
 Sealing with a different passcode changes the passcode for everyone.
 
-Each item can have `title`, `note`, `icon`, `phone`, `whatsapp`, `url`, `linkLabel` and `urgent`. Each section has `id`, `kind`, `icon`, `title`, `blurb` and `items`.
+Each item can have `title`, `note`, `icon`, `phone`, `whatsapp`, `email`, `url`, `linkLabel` and `urgent`. An item with only an `email` (or only a `url`) opens straight away when tapped. Each section has `id`, `kind`, `icon`, `title`, `blurb` and `items`.
