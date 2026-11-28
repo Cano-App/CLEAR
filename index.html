@@ -214,7 +214,12 @@
     text-decoration: none;
     font-size: .95rem;
     font-weight: 600;
+    background: rgb(7 33 43 / .55);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    transition: background-color .2s ease, color .2s ease;
   }
+  .bar.stuck .jump a { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
   main { max-width: var(--measure); min-height: 62svh; margin: 0 auto; padding: 0 var(--pad); }
   footer span { padding: 9px 16px; border-radius: 999px; background: var(--glass-strong); }
@@ -381,16 +386,17 @@
   }
   .categories li { min-width: 0; display: flex; justify-content: center; }
   .categories .disc { width: clamp(58px, 16.5vw, 100px); }
-  .cluster.cats {
-    margin-block: 22px 0;
-    min-height: calc(100svh - var(--top, 320px) - 22px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  /* Home page, first screen: nothing but the main picture and a scroll arrow. */
+  .cover {
+    position: relative;
+    min-height: calc(100vh - var(--top, 320px) + 40px);
+    min-height: calc(100lvh - var(--top, 320px) + 40px);
   }
-  .cats .categories { width: 100%; }
   .down {
-    margin-top: auto;
+    position: absolute;
+    left: 50%;
+    top: calc(100svh - var(--top, 320px) - 78px);
+    translate: -50% 0;
     width: 56px;
     height: 56px;
     display: grid;
@@ -405,7 +411,7 @@
   }
   .down svg { animation: nudge 1.8s ease-in-out infinite; }
   @keyframes nudge { 50% { transform: translateY(7px); } }
-  .jump a[aria-current="page"] { background: var(--amber); color: var(--ink); border-color: transparent; }
+  .jump a[aria-current], .bar.stuck .jump a[aria-current] { background: var(--amber); color: var(--ink); border-color: transparent; }
   .bubble:active .disc { filter: brightness(1.15); }
   .bubble .label {
     max-width: 100%;
@@ -424,7 +430,7 @@
 
   /* Home page, further down: one photo chapter per category. */
   .chapter { margin-top: 44px; }
-  .cats + .chapter { margin-top: 30px; }
+  .cover + .chapter { margin-top: 0; }
   .chapter:last-child { margin-bottom: 12vh; }
   .plate {
     position: relative;
@@ -822,34 +828,27 @@
     return b;
   }
 
-  function drawCategories() {
-    const wrap = el('section', 'cluster cats');
-    const row = el('ul', 'categories');
-    for (const section of content.sections) {
-      const b = bubble('a', 'k-' + (section.kind || 'services'), { icon: section.icon, title: section.title }, section.title);
-      b.href = '#/' + section.id;
-      const li = el('li');
-      li.append(b);
-      row.append(li);
-    }
-    wrap.append(row);
-
+  function drawCover() {
+    const cover = el('section', 'cover');
     const down = el('button', 'down');
     down.type = 'button';
     down.setAttribute('aria-label', 'Scroll down');
     down.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
-    down.addEventListener('click', () => {
-      const next = wrap.nextElementSibling;
-      if (next) window.scrollTo({ top: next.getBoundingClientRect().top + window.scrollY - $('bar').offsetHeight - 12, behavior: calm.matches ? 'auto' : 'smooth' });
-    });
-    wrap.append(down);
-    $('sections').append(wrap);
+    down.addEventListener('click', () => goToChapter(cover.nextElementSibling));
+    cover.append(down);
+    $('sections').append(cover);
+  }
+
+  function goToChapter(chapter) {
+    if (!chapter) return;
+    const top = chapter.getBoundingClientRect().top + window.scrollY - $('bar').offsetHeight - 14;
+    window.scrollTo({ top, behavior: calm.matches ? 'auto' : 'smooth' });
   }
 
   // The cover fills the first screen exactly, whatever the header height turns out to be.
   function fitCover() {
-    const cats = document.querySelector('.cluster.cats');
-    if (cats) cats.style.setProperty('--top', Math.round(cats.getBoundingClientRect().top + window.scrollY) + 'px');
+    const cover = document.querySelector('.cover');
+    if (cover) cover.style.setProperty('--top', Math.round(cover.getBoundingClientRect().top + window.scrollY) + 'px');
   }
   window.addEventListener('resize', fitCover);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCover);
@@ -879,6 +878,7 @@
   function drawChapters() {
     for (const section of content.sections) {
       const chapter = el('section', 'chapter');
+      chapter.dataset.id = section.id;
       const plate = el('a', 'plate');
       plate.href = '#/' + section.id;
       if (/^[a-z0-9-]+$/.test(section.id)) {
@@ -971,10 +971,30 @@
   // Bubbles are full size mid-screen and shrink toward the top and bottom edges.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   let swellQueued = false;
+  // Home page: the pill of the category on screen lights up as you scroll. At the top, none do.
+  let spied = null;
+  function spy() {
+    const chapters = document.querySelectorAll('.chapter');
+    if (!chapters.length) { spied = null; return; }
+    const line = $('bar').offsetHeight + window.innerHeight * 0.42;
+    let now = '';
+    for (const chapter of chapters) if (chapter.getBoundingClientRect().top <= line) now = chapter.dataset.id;
+    for (const link of $('jump').children) {
+      if (now && link.dataset.route === now) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+    if (now !== spied) {
+      spied = now;
+      const link = [...$('jump').children].find((a) => a.dataset.route === now);
+      $('jump').scrollTo({ left: link ? link.offsetLeft - $('jump').offsetLeft - 60 : 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    }
+  }
+
   const clamp01 = (n) => Math.max(0, Math.min(1, n));
   function swell() {
     swellQueued = false;
     $('bar').classList.toggle('stuck', window.scrollY > 4 && $('bar').getBoundingClientRect().top <= 0.5);
+    spy();
     if (calm.matches) return;
     const vh = window.innerHeight;
     const mid = vh / 2;
@@ -1040,15 +1060,15 @@
     $('sections').replaceChildren();
     $('hero').hidden = route !== '';
     $('view-toggle').hidden = !groups;
-    $('jump').hidden = !groups;   // on the home page the category bubbles already do this job
     $('view-toggle').textContent = view === 'bubbles' ? 'List' : 'Bubbles';
     $('view-toggle').setAttribute('aria-label', view === 'bubbles' ? 'Show as a list' : 'Show as bubbles');
-    if (!groups) { drawCategories(); drawChapters(); }
+    if (!groups) { drawCover(); drawChapters(); }
     else if (view === 'bubbles') drawBubbleGroups(groups);
     else drawListGroups(groups);
     $('empty').hidden = !(groups && !groups.length);
     for (const link of $('jump').children) {
-      if (link.dataset.route === route) {
+      link.hidden = !groups && link.dataset.route === '';   // no Home pill on the home page itself
+      if (groups && link.dataset.route === route) {
         link.setAttribute('aria-current', 'page');
         $('jump').scrollLeft = link.offsetLeft - $('jump').offsetLeft - 60;
       } else link.removeAttribute('aria-current');
@@ -1180,6 +1200,13 @@
     });
   }
 
+  $('jump').addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    const chapter = link && document.querySelector('.chapter[data-id="' + link.dataset.route + '"]');
+    if (!chapter) return;   // on a category page the pills change page as usual
+    event.preventDefault();
+    goToChapter(chapter);
+  });
   $('search').addEventListener('input', draw);
   $('view-toggle').addEventListener('click', () => {
     view = view === 'bubbles' ? 'list' : 'bubbles';
