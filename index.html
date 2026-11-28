@@ -69,15 +69,23 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+    transform-origin: var(--focus, 50% 50%);
+    transform: scale(calc(1.16 - .16 * var(--p, 0)));
     opacity: 0;
-    transition: opacity .7s ease;
+    transition: opacity .9s ease;
+    will-change: transform, opacity;
   }
   .backdrop img.on { opacity: 1; }
   .backdrop::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(7, 33, 43, .5) 0%, rgba(7, 33, 43, .3) 40%, rgba(7, 33, 43, .6) 100%);
+    /* How strongly the picture is tinted: lighter at the top of a page, deeper once you scroll. */
+    background: linear-gradient(180deg,
+      rgb(7 33 43 / calc(.46 + .2 * var(--p, 0))) 0%,
+      rgb(7 33 43 / calc(.3 + .3 * var(--p, 0))) 42%,
+      rgb(7 33 43 / calc(.46 + .26 * var(--p, 0))) 100%);
   }
 
   .wordmark {
@@ -96,10 +104,10 @@
     min-height: 100svh;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 22px;
     padding: var(--pad);
-    padding-bottom: calc(var(--pad) + env(safe-area-inset-bottom));
+    padding-top: calc(var(--pad) + 12px + env(safe-area-inset-top));
     max-width: var(--measure);
     margin: 0 auto;
   }
@@ -144,6 +152,9 @@
     padding: calc(var(--pad) + env(safe-area-inset-top)) var(--pad) 20px;
     max-width: var(--measure);
     margin: 0 auto;
+    opacity: calc(1 - 1.5 * var(--p, 0));
+    transform: translate3d(0, calc(var(--p, 0) * -34px), 0) scale(calc(1 - .06 * var(--p, 0)));
+    transform-origin: 0 100%;
   }
   .hero .wordmark { font-size: clamp(3.6rem, 18vw, 8rem); }
   .hero .meaning {
@@ -372,6 +383,82 @@
     overflow: hidden;
   }
 
+  /* Home page, further down: one photo chapter per category. */
+  .chapter { margin-top: 15vh; }
+  .chapter:last-child { margin-bottom: 12vh; }
+  .plate {
+    position: relative;
+    display: block;
+    height: min(66svh, 600px);
+    margin-inline: calc(var(--pad) * -1 + 8px);
+    border-radius: 32px;
+    overflow: hidden;
+    isolation: isolate;
+    text-decoration: none;
+    background: linear-gradient(160deg, #1f6f7d, #e0915a 55%, #0c3a46);
+    box-shadow: 0 30px 70px rgba(3, 16, 22, .55), inset 0 0 0 1px rgba(243, 233, 210, .18);
+    transform: scale(var(--grow, 1));
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .plate img {
+    position: absolute;
+    left: 0;
+    top: -11%;
+    width: 100%;
+    height: 122%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+    transform: translate3d(0, var(--drift, 0px), 0);
+    will-change: transform;
+  }
+  .plate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, rgba(7, 33, 43, 0) 34%, rgba(7, 33, 43, .5) 62%, rgba(7, 33, 43, .9) 100%);
+    box-shadow: inset 0 0 0 1px rgba(243, 233, 210, .18);
+  }
+  .plate-text {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0 0;
+    padding: clamp(20px, 5.5vw, 40px);
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+  }
+  .plate h2 {
+    margin: 0;
+    max-width: 11ch;
+    font-size: clamp(2.3rem, 10.5vw, 4.6rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: .92;
+    text-wrap: balance;
+  }
+  .plate p { margin: 0; max-width: 30ch; font-weight: 500; }
+  .plate .open {
+    margin-top: 4px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: var(--amber);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: .95rem;
+  }
+  .taster { margin-top: 20px; }
+  .taster .count { font-weight: 800; font-size: 1.5rem; letter-spacing: -.03em; }
+  @media (min-width: 700px) {
+    .plate { margin-inline: 0; height: min(70svh, 640px); }
+    .taster { --cols: 4; max-width: 560px; }
+    .taster li:nth-child(n) { grid-column: span 2; }
+  }
+
+  /* Changing page: the old page dissolves into the new one. */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }
+
   dialog.sheet {
     width: 100%;
     max-width: min(560px, 100%);
@@ -442,6 +529,9 @@
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .backdrop::before, .backdrop img { transition: none; }
+    .backdrop img, .hero, .plate, .plate img { transform: none; }
+    .hero { opacity: 1; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
     .reveal, dialog.sheet[open] { animation: none; }
   }
 </style>
@@ -449,7 +539,7 @@
 <body>
 
 <div class="backdrop" aria-hidden="true">
-  <img class="on" data-key="home" src="assets/home.jpg" alt="" onerror="this.remove()">
+  <img class="on" data-key="home" src="assets/home.jpg" alt="" style="--focus: 50% 84%" onerror="this.remove()">
 </div>
 
 <section class="lock" id="lock">
@@ -706,6 +796,69 @@
     $('sections').append(wrap);
   }
 
+  // Which part of each picture to keep in view when the screen crops it.
+  const FOCUS = { home: '50% 84%', contacts: '76% 62%', services: '52% 40%', documents: '50% 60%', housing: '42% 62%' };
+
+  // Below the category bubbles: a photo chapter for each category, with its first few entries.
+  function entryBubble(section, item) {
+    // An entry that is only a link opens straight away; anything else shows its card.
+    const direct = webUrl(item.url) && !dial(item.phone) && !dial(item.whatsapp);
+    const cls = 'k-' + (section.kind || 'services') + (item.urgent ? ' urgent' : '');
+    const b = bubble(direct ? 'a' : 'button', cls, item, item.title);
+    if (direct) {
+      b.href = webUrl(item.url);
+      b.target = '_blank';
+      b.rel = 'noopener';
+    } else {
+      b.type = 'button';
+      b.addEventListener('click', () => openSheet(section, item));
+    }
+    const li = el('li');
+    li.append(b);
+    return li;
+  }
+
+  function drawChapters() {
+    for (const section of content.sections) {
+      const chapter = el('section', 'chapter');
+      const plate = el('a', 'plate');
+      plate.href = '#/' + section.id;
+      if (/^[a-z0-9-]+$/.test(section.id)) {
+        const img = new Image();
+        img.alt = '';
+        img.decoding = 'async';
+        img.addEventListener('error', () => img.remove());
+        img.src = 'assets/' + section.id + '.jpg';
+        plate.style.setProperty('--focus', FOCUS[section.id] || '50% 50%');
+        plate.append(img);
+      }
+      const text = el('span', 'plate-text');
+      text.append(el('h2', null, section.title));
+      if (section.blurb) text.append(el('p', null, section.blurb));
+      text.append(el('span', 'open', 'Open'));
+      plate.append(text);
+      chapter.append(plate);
+
+      if (section.items.length) {
+        const row = el('ul', 'honeycomb taster');
+        const few = section.items.slice(0, section.items.length > 4 ? 3 : 4);
+        for (const item of few) row.append(entryBubble(section, item));
+        if (section.items.length > few.length) {
+          const all = el('a', 'bubble k-' + (section.kind || 'services'));
+          all.href = '#/' + section.id;
+          const disc = el('span', 'disc');
+          disc.append(el('span', 'count', String(section.items.length)));
+          all.append(disc, el('span', 'label', 'See all'));
+          const li = el('li');
+          li.append(all);
+          row.append(li);
+        }
+        chapter.append(row);
+      }
+      $('sections').append(chapter);
+    }
+  }
+
   function drawBubbleGroups(groups) {
     for (const { section, items } of groups) {
       const cluster = el('section', 'cluster');
@@ -713,23 +866,7 @@
       if (section.blurb) cluster.append(el('p', 'blurb', section.blurb));
       if (!items.length) cluster.append(el('p', 'blurb', 'Nothing has been added here yet.'));
       const comb = el('ul', 'honeycomb');
-      for (const item of items) {
-        // An entry that is only a link opens straight away; anything else shows its card.
-        const direct = webUrl(item.url) && !dial(item.phone) && !dial(item.whatsapp);
-        const cls = 'k-' + (section.kind || 'services') + (item.urgent ? ' urgent' : '');
-        const b = bubble(direct ? 'a' : 'button', cls, item, item.title);
-        if (direct) {
-          b.href = webUrl(item.url);
-          b.target = '_blank';
-          b.rel = 'noopener';
-        } else {
-          b.type = 'button';
-          b.addEventListener('click', () => openSheet(section, item));
-        }
-        const li = el('li');
-        li.append(b);
-        comb.append(li);
-      }
+      for (const item of items) comb.append(entryBubble(section, item));
       cluster.append(comb);
       $('sections').append(cluster);
     }
@@ -771,14 +908,35 @@
     }
   }
 
+  const backdrop = document.querySelector('.backdrop');
+
   // Bubbles are full size mid-screen and shrink toward the top and bottom edges.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   let swellQueued = false;
+  const clamp01 = (n) => Math.max(0, Math.min(1, n));
   function swell() {
     swellQueued = false;
     if (calm.matches) return;
-    const mid = window.innerHeight / 2;
-    const reach = window.innerHeight * 0.62;
+    const vh = window.innerHeight;
+    const mid = vh / 2;
+    const reach = vh * 0.62;
+
+    // The fixed picture eases back and its tint deepens over the first screen of scrolling.
+    const p = clamp01(window.scrollY / (vh * 0.75)).toFixed(3);
+    backdrop.style.setProperty('--p', p);
+    $('hero').style.setProperty('--p', p);
+
+    // Each photo chapter grows to full width as it arrives, and its picture drifts inside the frame.
+    for (const plate of document.querySelectorAll('.plate')) {
+      const box = plate.getBoundingClientRect();
+      if (box.bottom < -120 || box.top > vh + 120) continue;
+      const arrive = clamp01((vh - box.top) / (vh * 0.6));
+      const eased = 1 - Math.pow(1 - arrive, 3);
+      const through = clamp01((vh - box.top) / (vh + box.height));
+      plate.style.setProperty('--grow', (0.86 + 0.14 * eased).toFixed(4));
+      plate.style.setProperty('--drift', ((through - 0.5) * box.height * 0.2).toFixed(1) + 'px');
+    }
+
     for (const disc of document.querySelectorAll('.honeycomb .disc')) {
       const box = disc.parentElement.getBoundingClientRect();
       if (box.bottom < -80 || box.top > window.innerHeight + 80) continue;
@@ -794,13 +952,14 @@
 
   // assets/home.jpg sits behind the home page; assets/<category id>.jpg behind each category.
   // A category without its own picture keeps the home one.
-  const backdrop = document.querySelector('.backdrop');
   function loadPictures() {
+    backdrop.querySelector('img')?.style.setProperty('--focus', FOCUS.home);
     for (const section of content.sections) {
       if (!/^[a-z0-9-]+$/.test(section.id)) continue;
       const img = new Image();
       img.alt = '';
       img.dataset.key = section.id;
+      img.style.setProperty('--focus', FOCUS[section.id] || '50% 50%');
       img.addEventListener('error', () => { img.remove(); showPicture(); });
       img.addEventListener('load', showPicture);
       img.src = 'assets/' + section.id + '.jpg';
@@ -823,7 +982,7 @@
     $('view-toggle').hidden = !groups;
     $('view-toggle').textContent = view === 'bubbles' ? 'List' : 'Bubbles';
     $('view-toggle').setAttribute('aria-label', view === 'bubbles' ? 'Show as a list' : 'Show as bubbles');
-    if (!groups) drawCategories();
+    if (!groups) { drawCategories(); drawChapters(); }
     else if (view === 'bubbles') drawBubbleGroups(groups);
     else drawListGroups(groups);
     $('empty').hidden = !(groups && !groups.length);
@@ -895,11 +1054,16 @@
 
   window.addEventListener('hashchange', () => {
     if (!content) return;
-    readRoute();
-    $('search').value = '';
-    if ($('sheet').open) $('sheet').close();
-    draw();
-    window.scrollTo(0, 0);
+    const turn = () => {
+      readRoute();
+      $('search').value = '';
+      if ($('sheet').open) $('sheet').close();
+      draw();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      swell();
+    };
+    if (document.startViewTransition && !calm.matches) document.startViewTransition(turn);
+    else turn();
   });
 
   async function start() {

@@ -4,7 +4,7 @@ Resident hub: contacts, services and documents, one tap away.
 
 - `index.html` is the whole site.
 - `vault.json` is the content, encrypted with the resident passcode. Nothing readable is stored in this repository.
-- `assets/home.jpg` is the picture fixed behind the home page. Each category page uses `assets/<category id>.jpg` (`contacts.jpg`, `services.jpg`, `documents.jpg`). A missing picture falls back to the home one, then to a stand-in. Pictures are not encrypted.
+- `assets/home.jpg` is the picture fixed behind the home page. Each category page uses `assets/<category id>.jpg` (`contacts.jpg`, `services.jpg`, `documents.jpg`). A missing picture falls back to the home one, then to a stand-in. Pictures are not encrypted. The home page also shows each category's picture as a photo chapter further down. `FOCUS` in `index.html` says which part of each picture stays in view when a screen crops it.
 
 ## Changing the content
 
