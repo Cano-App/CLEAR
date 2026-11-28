@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CLEAR">
 <title>CLEAR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">
 <style>
   :root {
     --ink: #07212b;
@@ -90,13 +93,13 @@
 
   .wordmark {
     margin: 0;
-    font-size: clamp(5rem, 27vw, 15rem);
-    font-weight: 800;
-    line-height: .8;
-    letter-spacing: -.045em;
-    margin-left: -.05em;
+    font-family: "Great Vibes", "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
+    font-size: clamp(6.5rem, 36vw, 15rem);
+    font-weight: 400;
+    line-height: 1;
+    text-align: center;
     color: var(--sand);
-    text-shadow: 0 2px 40px rgba(7, 33, 43, .35);
+    text-shadow: 0 2px 6px rgba(7, 33, 43, .55), 0 4px 40px rgba(7, 33, 43, .5);
   }
 
   /* ---------- Lock screen ---------- */
@@ -111,10 +114,12 @@
     max-width: var(--measure);
     margin: 0 auto;
   }
-  .lock p { margin: 0; color: var(--sand); font-size: 1.15rem; max-width: 26ch; }
+  .lock { align-items: center; text-align: center; }
+  .lock p { margin: 0; color: var(--sand); font-size: 1.15rem; max-width: 26ch; text-shadow: 0 1px 14px rgba(7, 33, 43, .8); }
   .lock form {
     display: flex;
     gap: 10px;
+    width: 100%;
     max-width: 460px;
     padding: 8px;
     border-radius: 999px;
@@ -154,26 +159,31 @@
     margin: 0 auto;
     opacity: calc(1 - 1.5 * var(--p, 0));
     transform: translate3d(0, calc(var(--p, 0) * -34px), 0) scale(calc(1 - .06 * var(--p, 0)));
-    transform-origin: 0 100%;
+    transform-origin: 50% 100%;
   }
-  .hero .wordmark { font-size: clamp(2.7rem, 13vw, 6rem); }
+  .hero .wordmark { font-size: clamp(5rem, 27vw, 9rem); }
   .hero .meaning {
-    margin: 10px 0 0;
+    margin: 2px 0 0;
+    text-align: center;
     font-size: clamp(.95rem, 3.9vw, 1.4rem);
     font-weight: 500;
     line-height: 1.25;
     text-shadow: 0 1px 18px rgba(7, 33, 43, .75);
   }
   .hero .meaning b { font-weight: 800; color: var(--amber); }
-  .hero .updated { margin: 6px 0 0; color: var(--sand); opacity: .8; font-size: .9rem; text-shadow: 0 1px 12px rgba(7, 33, 43, .8); }
+  .hero .updated { margin: 6px 0 0; text-align: center; color: var(--sand); opacity: .8; font-size: .9rem; text-shadow: 0 1px 12px rgba(7, 33, 43, .8); }
 
   .bar {
     position: sticky;
     top: 0;
     z-index: 5;
     padding: calc(10px + env(safe-area-inset-top)) var(--pad) 10px;
+    border-bottom: 1px solid transparent;
+    transition: background-color .25s ease, border-color .25s ease;
+  }
+  .bar.stuck {
     background: rgb(7 33 43 / .66);
-    border-bottom: 1px solid var(--line);
+    border-bottom-color: var(--line);
     -webkit-backdrop-filter: blur(24px) saturate(150%);
     backdrop-filter: blur(24px) saturate(150%);
   }
@@ -185,9 +195,12 @@
     padding: 11px 16px 11px 46px;
     font-size: 17px;
     border-radius: 999px;
-    border: 1px solid var(--line);
-    background: rgba(243, 233, 210, .1);
+    border: 1px solid rgba(243, 233, 210, .28);
+    background: rgb(7 33 43 / .55);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
   }
+  .bar.stuck .search input { background: rgba(243, 233, 210, .1); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .jump { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); }
   .jump::-webkit-scrollbar { display: none; }
   .jump a {
@@ -385,7 +398,7 @@
 
   /* Home page, further down: one photo chapter per category. */
   .chapter { margin-top: 44px; }
-  .cats + .chapter { margin-top: 26px; }
+  .chapter:first-child { margin-top: 18px; }
   .chapter:last-child { margin-bottom: 12vh; }
   .plate {
     position: relative;
@@ -544,7 +557,7 @@
 </div>
 
 <section class="lock" id="lock">
-  <h1 class="wordmark">CLEAR</h1>
+  <h1 class="wordmark">Clear</h1>
   <p>Resident hub. Enter the passcode to open it.</p>
   <form id="lock-form" autocomplete="off">
     <input id="passcode" type="password" placeholder="Passcode" aria-label="Passcode" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -555,12 +568,12 @@
 
 <div id="hub" hidden>
   <header class="hero" id="hero">
-    <h1 class="wordmark">CLEAR</h1>
+    <h1 class="wordmark">Clear</h1>
     <p class="meaning" id="meaning"></p>
     <p class="updated" id="updated"></p>
   </header>
 
-  <div class="bar">
+  <div class="bar" id="bar">
     <div class="bar-inner">
       <div class="bar-row">
         <label class="search">
@@ -917,6 +930,7 @@
   const clamp01 = (n) => Math.max(0, Math.min(1, n));
   function swell() {
     swellQueued = false;
+    $('bar').classList.toggle('stuck', window.scrollY > 4 && $('bar').getBoundingClientRect().top <= 0.5);
     if (calm.matches) return;
     const vh = window.innerHeight;
     const mid = vh / 2;
@@ -984,7 +998,7 @@
     $('jump').hidden = !groups;   // on the home page the category bubbles already do this job
     $('view-toggle').textContent = view === 'bubbles' ? 'List' : 'Bubbles';
     $('view-toggle').setAttribute('aria-label', view === 'bubbles' ? 'Show as a list' : 'Show as bubbles');
-    if (!groups) { drawCategories(); drawChapters(); }
+    if (!groups) drawChapters();
     else if (view === 'bubbles') drawBubbleGroups(groups);
     else drawListGroups(groups);
     $('empty').hidden = !(groups && !groups.length);
