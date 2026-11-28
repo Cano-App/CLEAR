@@ -11,7 +11,7 @@
 <title>CLEAR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&display=swap">
 <style>
   :root {
     --ink: #07212b;
@@ -93,10 +93,12 @@
 
   .wordmark {
     margin: 0;
-    font-family: "Great Vibes", "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
-    font-size: clamp(6.5rem, 36vw, 15rem);
-    font-weight: 400;
-    line-height: 1;
+    /* Chalk lettering: Chalkduster on Apple devices, Cabin Sketch elsewhere. */
+    font-family: "Chalkduster", "Cabin Sketch", "Comic Sans MS", sans-serif;
+    font-size: clamp(4.4rem, 22vw, 12rem);
+    font-weight: 700;
+    letter-spacing: .01em;
+    line-height: 1.05;
     text-align: center;
     color: var(--sand);
     text-shadow: 0 2px 6px rgba(7, 33, 43, .55), 0 4px 40px rgba(7, 33, 43, .5);
@@ -161,16 +163,17 @@
     transform: translate3d(0, calc(var(--p, 0) * -34px), 0) scale(calc(1 - .06 * var(--p, 0)));
     transform-origin: 50% 100%;
   }
-  .hero .wordmark { font-size: clamp(5rem, 27vw, 9rem); }
+  .hero .wordmark { font-size: clamp(4rem, 20vw, 9rem); }
   .hero .meaning {
     margin: 2px 0 0;
     text-align: center;
-    font-size: clamp(.95rem, 3.9vw, 1.4rem);
-    font-weight: 500;
+    font-family: "Chalkboard SE", "Comic Sans MS", "Segoe Print", sans-serif;
+    font-size: clamp(.95rem, 4vw, 1.45rem);
+    font-weight: 400;
     line-height: 1.25;
     text-shadow: 0 1px 18px rgba(7, 33, 43, .75);
   }
-  .hero .meaning b { font-weight: 800; color: var(--amber); }
+  .hero .meaning b { font-weight: 700; color: var(--amber); }
   .hero .updated { margin: 6px 0 0; text-align: center; color: var(--sand); opacity: .8; font-size: .9rem; text-shadow: 0 1px 12px rgba(7, 33, 43, .8); }
 
   .bar {
@@ -182,7 +185,7 @@
     transition: background-color .25s ease, border-color .25s ease;
   }
   .bar.stuck {
-    background: rgb(7 33 43 / .66);
+    background: rgb(7 33 43 / .82);
     border-bottom-color: var(--line);
     -webkit-backdrop-filter: blur(24px) saturate(150%);
     backdrop-filter: blur(24px) saturate(150%);
@@ -378,7 +381,30 @@
   }
   .categories li { min-width: 0; display: flex; justify-content: center; }
   .categories .disc { width: clamp(58px, 16.5vw, 100px); }
-  .cluster.cats { margin-block: 20px 0; }
+  .cluster.cats {
+    margin-block: 22px 0;
+    min-height: calc(100svh - var(--top, 320px) - 22px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .cats .categories { width: 100%; }
+  .down {
+    margin-top: auto;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--sand);
+    cursor: pointer;
+    opacity: calc(1 - 3 * var(--p, 0));
+    filter: drop-shadow(0 1px 6px rgba(7, 33, 43, .9));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .down svg { animation: nudge 1.8s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(7px); } }
   .jump a[aria-current="page"] { background: var(--amber); color: var(--ink); border-color: transparent; }
   .bubble:active .disc { filter: brightness(1.15); }
   .bubble .label {
@@ -398,7 +424,7 @@
 
   /* Home page, further down: one photo chapter per category. */
   .chapter { margin-top: 44px; }
-  .chapter:first-child { margin-top: 18px; }
+  .cats + .chapter { margin-top: 30px; }
   .chapter:last-child { margin-bottom: 12vh; }
   .plate {
     position: relative;
@@ -546,7 +572,7 @@
     .backdrop img, .hero, .plate, .plate img { transform: none; }
     .hero { opacity: 1; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-    .reveal, dialog.sheet[open] { animation: none; }
+    .reveal, dialog.sheet[open], .down svg { animation: none; }
   }
 </style>
 </head>
@@ -557,7 +583,7 @@
 </div>
 
 <section class="lock" id="lock">
-  <h1 class="wordmark">Clear</h1>
+  <h1 class="wordmark">CLEAR</h1>
   <p>Resident hub. Enter the passcode to open it.</p>
   <form id="lock-form" autocomplete="off">
     <input id="passcode" type="password" placeholder="Passcode" aria-label="Passcode" autocapitalize="none" autocorrect="off" spellcheck="false" required>
@@ -568,7 +594,7 @@
 
 <div id="hub" hidden>
   <header class="hero" id="hero">
-    <h1 class="wordmark">Clear</h1>
+    <h1 class="wordmark">CLEAR</h1>
     <p class="meaning" id="meaning"></p>
     <p class="updated" id="updated"></p>
   </header>
@@ -807,8 +833,26 @@
       row.append(li);
     }
     wrap.append(row);
+
+    const down = el('button', 'down');
+    down.type = 'button';
+    down.setAttribute('aria-label', 'Scroll down');
+    down.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
+    down.addEventListener('click', () => {
+      const next = wrap.nextElementSibling;
+      if (next) window.scrollTo({ top: next.getBoundingClientRect().top + window.scrollY - $('bar').offsetHeight - 12, behavior: calm.matches ? 'auto' : 'smooth' });
+    });
+    wrap.append(down);
     $('sections').append(wrap);
   }
+
+  // The cover fills the first screen exactly, whatever the header height turns out to be.
+  function fitCover() {
+    const cats = document.querySelector('.cluster.cats');
+    if (cats) cats.style.setProperty('--top', Math.round(cats.getBoundingClientRect().top + window.scrollY) + 'px');
+  }
+  window.addEventListener('resize', fitCover);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCover);
 
   // Which part of each picture to keep in view when the screen crops it.
   const FOCUS = { home: '50% 84%', contacts: '76% 62%', services: '52% 40%', documents: '50% 60%', housing: '42% 62%' };
@@ -940,6 +984,7 @@
     const p = clamp01(window.scrollY / (vh * 0.75)).toFixed(3);
     backdrop.style.setProperty('--p', p);
     $('hero').style.setProperty('--p', p);
+    document.querySelector('.down')?.style.setProperty('--p', p);
 
     // Each photo chapter grows to full width as it arrives, and its picture drifts inside the frame.
     for (const plate of document.querySelectorAll('.plate')) {
@@ -998,7 +1043,7 @@
     $('jump').hidden = !groups;   // on the home page the category bubbles already do this job
     $('view-toggle').textContent = view === 'bubbles' ? 'List' : 'Bubbles';
     $('view-toggle').setAttribute('aria-label', view === 'bubbles' ? 'Show as a list' : 'Show as bubbles');
-    if (!groups) drawChapters();
+    if (!groups) { drawCategories(); drawChapters(); }
     else if (view === 'bubbles') drawBubbleGroups(groups);
     else drawListGroups(groups);
     $('empty').hidden = !(groups && !groups.length);
@@ -1010,6 +1055,7 @@
     }
     renderShortcuts();
     showPicture();
+    fitCover();
     swell();
   }
 
@@ -1062,6 +1108,8 @@
     draw();
     $('lock').hidden = true;
     $('hub').hidden = false;
+    fitCover();
+    swell();
     if (animate) {
       $('hub').classList.add('reveal');
       window.scrollTo(0, 0);
