@@ -66,7 +66,7 @@
     filter: hue-rotate(var(--hue, 0deg));
     transition: filter .8s ease;
   }
-  .backdrop img {
+  .backdrop img, .backdrop video {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -79,7 +79,7 @@
     transition: opacity .3s ease;
     will-change: transform, opacity;
   }
-  .backdrop img.on { opacity: 1; }
+  .backdrop img.on, .backdrop video.on { opacity: 1; }
   .backdrop::after {
     content: "";
     position: absolute;
@@ -409,6 +409,92 @@
     filter: drop-shadow(0 1px 6px rgba(7, 33, 43, .9));
     -webkit-tap-highlight-color: transparent;
   }
+  /* First screen, swiping right: the opening picture or video, then one card per category. */
+  .rail {
+    position: absolute;
+    top: 6px;
+    left: calc(var(--pad) * -1);
+    right: calc(var(--pad) * -1);
+    height: calc(100svh - var(--top, 320px) - 96px);
+    margin: 0;
+    padding: 0 12px 0 0;
+    list-style: none;
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    opacity: calc(1 - 1.6 * var(--p, 0));
+  }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > li { flex: 0 0 auto; height: 100%; scroll-snap-align: start; }
+  .rail .lead { width: 86%; pointer-events: none; }
+  .rail .slide { width: 78%; scroll-snap-align: center; }
+  .rail .slide:last-child { scroll-snap-align: end; }
+  .card {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 1px solid rgba(243, 233, 210, .22);
+    border-radius: 28px;
+    overflow: hidden;
+    isolation: isolate;
+    text-align: left;
+    color: var(--sand);
+    background: linear-gradient(160deg, #1f6f7d, #e0915a 55%, #0c3a46);
+    box-shadow: 0 18px 44px rgba(3, 16, 22, .5);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+    z-index: -2;
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(7, 33, 43, .1) 25%, rgba(7, 33, 43, .55) 60%, rgba(7, 33, 43, .94) 100%);
+  }
+  .card-text {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 20px 20px 22px;
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+  }
+  .card-text b {
+    max-width: 11ch;
+    font-size: clamp(1.7rem, 7.6vw, 2.6rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: .94;
+  }
+  .card-text span { font-size: .95rem; font-weight: 500; }
+  .card-text i {
+    margin-top: 6px;
+    padding: 9px 20px;
+    border-radius: 999px;
+    background: var(--amber);
+    color: var(--ink);
+    font-style: normal;
+    font-weight: 700;
+  }
+  @media (min-width: 700px) {
+    .rail .lead { width: 58%; }
+    .rail .slide { width: 320px; }
+  }
   .down svg { animation: nudge 1.8s ease-in-out infinite; }
   @keyframes nudge { 50% { transform: translateY(7px); } }
   .jump a[aria-current], .bar.stuck .jump a[aria-current] { background: var(--amber); color: var(--ink); border-color: transparent; }
@@ -567,8 +653,8 @@
   @keyframes reveal { from { opacity: 0; transform: translateY(18px); } }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .backdrop::before, .backdrop img { transition: none; }
-    .backdrop img, .hero, .chapter, .plate img { transform: none; }
+    .backdrop::before, .backdrop img, .backdrop video { transition: none; }
+    .backdrop img, .backdrop video, .hero, .chapter, .plate img { transform: none; }
     .hero { opacity: 1; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
     .reveal, dialog.sheet[open], .down svg { animation: none; }
@@ -833,7 +919,32 @@
     down.setAttribute('aria-label', 'Scroll down');
     down.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>';
     down.addEventListener('click', () => goToChapter(cover.nextElementSibling));
-    cover.append(down);
+    const rail = el('ul', 'rail');
+    rail.setAttribute('aria-label', 'Sections');
+    rail.append(el('li', 'lead'));
+    for (const section of content.sections) {
+      const card = el('button', 'card');
+      card.type = 'button';
+      if (/^[a-z0-9-]+$/.test(section.id)) {
+        const img = new Image();
+        img.alt = '';
+        img.decoding = 'async';
+        img.addEventListener('error', () => img.remove());
+        img.src = 'assets/' + section.id + '.jpg';
+        img.style.setProperty('--focus', FOCUS[section.id] || '50% 50%');
+        card.append(img);
+      }
+      const text = el('span', 'card-text');
+      text.append(el('b', null, section.title));
+      if (section.blurb) text.append(el('span', null, section.blurb));
+      text.append(el('i', null, 'Open'));
+      card.append(text);
+      card.addEventListener('click', () => goToChapter(document.querySelector('.chapter[data-id="' + section.id + '"]')));
+      const li = el('li', 'slide');
+      li.append(card);
+      rail.append(li);
+    }
+    cover.append(rail, down);
     $('sections').append(cover);
   }
 
@@ -988,7 +1099,7 @@
     const p = clamp01(window.scrollY / (vh * 0.75)).toFixed(3);
     backdrop.style.setProperty('--p', p);
     $('hero').style.setProperty('--p', p);
-    document.querySelector('.down')?.style.setProperty('--p', p);
+    document.querySelector('.cover')?.style.setProperty('--p', p);
 
     // Each photo chapter grows to full width as it arrives, and its picture drifts inside the frame.
     for (const plate of document.querySelectorAll('.plate')) {
@@ -1018,6 +1129,21 @@
   // A category without its own picture keeps the home one.
   function loadPictures() {
     backdrop.querySelector('img')?.style.setProperty('--focus', FOCUS.home);
+    // assets/home.mp4, when it exists, plays silently over the home picture. Without it the picture stays.
+    if (!backdrop.querySelector('video') && !calm.matches) {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      video.preload = 'auto';
+      video.style.setProperty('--focus', FOCUS.home);
+      video.addEventListener('error', () => { video.remove(); });
+      video.addEventListener('playing', () => { video.dataset.ready = '1'; showPicture(); });
+      video.src = 'assets/home.mp4';
+      backdrop.querySelector('img')?.after(video);
+    }
     for (const section of content.sections) {
       if (!/^[a-z0-9-]+$/.test(section.id)) continue;
       const img = new Image();
@@ -1034,6 +1160,14 @@
     const own = route && [...backdrop.querySelectorAll('img')].some((i) => i.dataset.key === route && i.complete && i.naturalWidth);
     const key = own ? route : 'home';
     for (const img of backdrop.querySelectorAll('img')) img.classList.toggle('on', img.dataset.key === key);
+    const video = backdrop.querySelector('video');
+    if (video) {
+      // Only the home page plays the clip; it shows once it is actually running.
+      const wanted = key === 'home';
+      video.classList.toggle('on', wanted && video.dataset.ready === '1');
+      if (wanted) video.play().catch(() => {});
+      else video.pause();
+    }
     const index = content.sections.findIndex((s) => s.id === route);
     backdrop.style.setProperty('--hue', (own || index < 0 ? 0 : (index + 1) * 62) + 'deg');
   }
